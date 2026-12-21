@@ -14,7 +14,7 @@
 
 ## 輸出呈現：一律寫成本地檔案 <!-- tool-specific: Artifact 工具與 claude.ai 發佈只存在於 Claude Code -->
 
-要給我看的頁面、圖表、報告**一律寫成本地檔案**——不呼叫 `Artifact` 工具、不發佈到 claude.ai。
+要給我看的頁面、圖表、報告**一律寫成本地檔案**——不論用哪個工具（`Artifact`、`claude-artifacts` 或 Claude Docs 等 MCP），都不發佈到 claude.ai。
 
 **本規則管的是「發佈動作」，不是產出物的存放位置或命名。** 專案自身用途的本地產物資料夾（CI 產物、建置輸出）照常寫入，不在此規則射程內。
 

@@ -44,6 +44,8 @@ const GEMINI_HOME = path.join(HOME, '.gemini');
 const DEVICE_SETTINGS_KEYS = [
   // 裝置偏好：各機不同，同步會互踩
   'model', 'theme', 'tui', 'autoUpdatesChannel', 'effortLevel', 'modelSettings',
+  // 環境描述：autoMode 記載本機的 repo、主機與路徑，repo 公開故不得帶入
+  'autoMode',
   // 平台綁定：hooks command 為 shell 方言（PowerShell vs zsh），跨平台必壞
   'hooks',
   // 只列本機實際存在的 key，不做預防性列名；憑證 helper（apiKeyHelper 等）

@@ -2,7 +2,6 @@
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
     "EDITOR": "code --wait",
-    "CLAUDE_CODE_DISABLE_MOUSE": "1",
     "CLAUDE_CODE_DISABLE_MOUSE_CLICKS": "1"
   },
   "permissions": {
@@ -22,7 +21,11 @@
     "codex@openai-codex": true,
     "eli5@claude-community": true,
     "notion-workspace-plugin@notion-plugin-marketplace": true,
-    "pstack@cursor-plugins": true
+    "pstack@cursor-plugins": true,
+    "bb@bb": true,
+    "better-icons@synced": false,
+    "web-design-guidelines@synced": false,
+    "ui-ux-pro-max@synced": false
   },
   "extraKnownMarketplaces": {
     "openai-codex": {
@@ -47,6 +50,12 @@
       "source": {
         "source": "github",
         "repo": "anthropics/claude-plugins-community"
+      }
+    },
+    "bb": {
+      "source": {
+        "source": "github",
+        "repo": "lllloo/bb"
       }
     }
   },
