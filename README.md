@@ -1,196 +1,63 @@
 # ai-config-sync
 
-跨裝置同步 Claude Code / Codex / Antigravity 設定的公開 Git repo 工具。一台機器設定好，其他機器一鍵套用。
+讓多台裝置的 AI 工具（Claude Code／Codex／Gemini・Antigravity）全域設定維持同一個方向的公開 Git repo。
 
-零外部相依，只用 Node.js 內建模組（需 Node ≥ 22）。
+**repo 寫的是每台機器都必須有的東西，不做檔案複製。** AI 檢查本機有沒有：沒有的建議補上，本機多出來的只列出、不干涉。每一項由你決定要不要改。repo 內唯一的程式是 commit 前的機密掃描 `check.js`（Node 內建模組、零相依）。
 
 ## 運作方式
 
-以公開 Git repo 為最終版本，指令可在本機與 repo 之間雙向搬移，repo 再帶到其他裝置：
-
 ```
-本機 ~/.claude ~/.codex ~/.gemini
-   │  ▲
-   │  │ to-local（套用，會先預覽）
-   │  │
-   ▼  │ to-repo（本機內容納入 repo）
- 公開 Git repo（claude/ codex/ gemini/）──push/clone──▶ 其他裝置
+repo：instructions/（全域指示）、claude/（statusline）、antigravity/（statusline）、POLICY.md（定義與用意）
+        │
+        ▼  AI 唯讀檢查本機 ~/.claude ~/.codex ~/.gemini：repo 的每一項，本機有沒有
+        │
+        ├─ 沒有 → 建議改本機，換成 repo 的內容（舊版改寫則配對替換）
+        └─ 本機多出來的 → 僅供參考（分標 repo 曾有／本機獨有），你點名才加進 repo 或從本機移除
+        │
+        ▼  你確認後才動手
 ```
-
-- **不碰本機敏感活檔**：`~/.claude.json` 與 `~/.codex/config.toml` 皆**永不被本工具寫入或讀取**。見 [刻意不同步](#刻意不同步)。
-- **repo 內容公開可見**：同步進 repo 的一切（含 `settings.json` 的 `env` 值）push 後即公開，別把只該留在本機的值寫進同步來源。
-- **commit 前把關**：`node sync.js safety:check` 唯讀掃描 repo 是否誤帶機密，見 [安全檢查](#安全檢查-safetycheck)。
 
 ## 快速開始
 
-在本 repo 開 Claude Code／Codex 說「同步」即可。**repo 是最終版本**：AI 依 `AGENTS.md` 的「同步流程」列出「repo 要怎麼改」（以 git 歷史標出每項來源）供你逐項確認，確認後改 repo、commit，再套回本機；本機未被採納的改動會在套回時被 repo 版覆蓋。
+在本 repo 開 Claude Code／Codex／Antigravity，說「檢查」或「同步」。AI 依 `AGENTS.md` 的流程列出修改意見，你逐項確認（或說「照建議」）後才會寫入。
 
-AI 底下用的也是同一組指令，要手動操作時：
-
-```bash
-node sync.js diff       # 看本機 vs repo 差在哪（唯讀，不寫入）
-node sync.js to-repo    # 本機內容全數納入 repo（再用 git diff 複核）
-node sync.js to-local   # repo → 本機（套用，會先預覽再確認）
-```
-
-## 同步項目
-
-每個項目對應到各工具的全域設定路徑（`—` 表示該工具無對應項目）：
-
-| 項目 | Claude Code<br>`~/.claude/` | Codex<br>`~/.codex/` | Antigravity<br>`~/.gemini/` |
-|------|------|------|------|
-| 全域指示／規則 | `CLAUDE.md` | `AGENTS.md` | `GEMINI.md` |
-| 主設定檔 | `settings.json` | —（見 [建議設定](#codex-建議設定手動套用)） | — |
-| Statusline | `statusline.sh` | — | — |
-
-補充說明：
-
-- **全域指示**各自獨立（`CLAUDE.md`、`AGENTS.md` 與 `GEMINI.md` 內容可分歧）。
-- **主設定檔**：Claude 為黑名單過濾版（排除裝置欄位，見 [settings.json 同步行為](#settingsjson-同步行為)）。
-- **Codex 路徑跟隨 `CODEX_HOME`**：與 Codex 本身一致，有設定時讀寫 `$CODEX_HOME/AGENTS.md`（例：WSL 以 `CODEX_HOME` 指向 Windows 家目錄，兩端共用一份 Codex 設定），未設定或為空字串時為 `~/.codex/`。`config.toml` 照樣永不讀寫；路徑落在家目錄外時，輸出以 `$CODEX_HOME` 顯示。
-- Skills、MCP、Agents、Commands、`~/.claude/rules/` 等不在同步範圍，見 [刻意不同步](#刻意不同步)。
-
-### 目錄命名
-
-| 目錄 | 用途 |
-|------|------|
-| `claude/`、`codex/`、`gemini/`（無點） | **要同步**到各工具全域設定的內容（`gemini/` ↔ `~/.gemini/`） |
-| `.claude/`（有點） | 本 repo 專用的**本地**設定，**不參與同步** |
-
-## 指令
-
-### 常用指令
-
-```bash
-node sync.js diff          # 比較本機 vs repo（唯讀）
-node sync.js to-repo       # 本機 → repo（本機內容全數納入）
-node sync.js to-local      # repo → 本機（套用，先預覽再確認）
-node sync.js safety:check  # 掃描 repo 是否含機密或需人工審核項目（唯讀、離線）
-```
-
-測試：
-
-```bash
-npm test                                                    # 全部單元測試（node:test）
-node --test --test-name-pattern="<name>" test/<file>.test.js  # 單一測試
-```
-
-### 旗標
-
-| 旗標 | 說明 |
-|------|------|
-| `--dry-run` | 預覽操作，不實際寫入（適用 to-repo / to-local） |
-| `--yes` | 略過互動確認；非互動環境（CI／pipe）執行 to-local 時必加，否則報錯而非卡住 |
-| `--no-color` | 關閉色彩輸出（亦支援 `NO_COLOR`；`FORCE_COLOR` 可強制開啟） |
-| `--verbose` | 顯示詳細路徑與檔案大小 |
-| `--version` | 顯示版本號（別名 `-v`） |
-| `--help` | 顯示指令說明（別名 `-h`） |
-
-不在白名單內的旗標（含 typo 如 `--dryrun`）會**直接報錯**，不會被靜默忽略——避免打錯字略過 dry-run 而真寫入。
-
-## 部署
-
-### Fork 後初次設定
-
-Fork 或複製本 repo 時，內容是作者的個人設定。在你的主力機執行 `node sync.js to-repo` 即以本機設定覆蓋，改好 `package.json` 的 name／description 後 commit、push 即可。
-
-### 新裝置部署
-
-第二台之後的機器：
+新裝置：
 
 ```bash
 git clone <your-repo-url>
 cd <your-repo>
-node sync.js to-local
+# 開 AI 工具，說「檢查」
 ```
 
-## Codex 建議設定（手動套用）
+## 檔案
 
-`~/.codex/config.toml` **不做整檔同步、也不被本工具寫入**：下列偏好由各裝置手動設定。新裝置上不調偏好也不會壞——只是行為回到 Codex 預設。
-
-| 偏好 | 建議值 | 說明 |
-|------|--------|------|
-| 回應風格 | `pragmatic` | 務實直接。預設不套用風格；另可選 `friendly`，或對話中用 `/personality` 臨時切換 |
-| 網頁搜尋 | `live` | 即時搜尋。預設 `cached`（只查 OpenAI 索引、不連外）；另有 `indexed` 與 `disabled` |
-| 記憶功能 | 開啟（`features.memories`） | 預設關閉；開啟後跨對話記憶自動運作 |
-| 狀態列 | 顯示五項 | 設定鍵 `tui.status_line`，值為 `[ "model-with-reasoning", "project-name", "git-branch", "five-hour-limit", "weekly-limit" ]`。預設只顯示模型與當前目錄 |
-
-其餘常見欄位**值等同 Codex 現行預設，不必寫進設定檔**：目標追蹤（`features.goals`）已 stable 且預設開啟；記憶生成／使用開關（`memories.generate_memories`／`memories.use_memories`）預設就開；各 `[plugins."…"]` 的 `enabled` 預設為 `true`。
-
-> 預設值依 [Codex config reference](https://learn.chatgpt.com/docs/config-file/config-reference) 與 codex-rs 原始碼（`PluginConfig` 的 `default_enabled`、`DEFAULT_STATUS_LINE_ITEMS`）查核，可能隨版本變動。<!-- doc-ref-ok: PluginConfig, DEFAULT_STATUS_LINE_ITEMS — codex-rs 外部原始碼識別字 -->
-
-**切勿把 `config.toml` 放進 repo**：它可能含 `model_providers.*`／`mcp_servers.*` 等機密載體與 `projects.*` 的絕對家目錄路徑。`safety:check` 不解析 `.toml` 結構，只會做一般的 token／私鑰／HOME 路徑字串掃描。
-
-## 安全檢查 safety:check
-
-`node sync.js safety:check` 是手動、唯讀、離線的檢查，掃描 `claude/`、`codex/`、`gemini/`（不掃 `test/`、`docs/`、README 等非同步來源）。自寫全域 skill 已拆出 [lllloo/skills](https://github.com/lllloo/skills)，其內容不在本 repo 的掃描射程內。輸出只列**分類、檔案與欄位／key／行號**，不列 env 值、secret 原值或完整 HOME 路徑。
-
-**它不會被 `to-repo` 自動執行，也不保證能阻止機密寫入 repo**。`to-repo` 只做明確不同步欄位的剝除與資料搬移，`CLAUDE.md`／`AGENTS.md`／`GEMINI.md`、`statusline.sh` 等皆原樣鏡射。AI 同步流程在 commit 前固定跑這一步；手動操作時，改完 repo（或 `node sync.js to-repo`）後、commit 前，跑 `node sync.js safety:check` 與 `git diff` 人工複核。
-
-**Hard block（exit 2）** — 明顯高風險，應擋下：
-
-- 已知 token 值樣式、私鑰片段、絕對 HOME 路徑（含 JSON 內跳脫的 Windows 路徑 `C:\\Users\\…`，與 WSL UNC 路徑 `\\wsl.localhost\<distro>\home\<user>`／`\\wsl$\…`）
-- `claude/settings.json` 出現 `hooks` 或 credential helper 欄位
-
-**Warning（exit 1）** — 需人工審核，不自動阻斷：
-
-- `claude/settings.json` 的 env key 清單（已審核者除外，見下）
-- 結構化設定中命中敏感命名 pattern 的 key path
-
-**已審核 env key**（`SAFETY_REVIEWED_ENV_KEYS`）：`EDITOR`、`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`、`CLAUDE_CODE_DISABLE_MOUSE`、`CLAUDE_CODE_DISABLE_MOUSE_CLICKS` 已人工審核，不再每次報 warning。只關 warning——值仍受 token／私鑰／HOME 路徑掃描；新出現的 env key 照報。命中敏感命名 pattern 的 key（`*_API_KEY`、`*_TOKEN` 等）不得列入，即使列入也照報。增減須改常數與本節（drift-guard 測試把關）。
-
-**掃描範圍無排除**：掃描目錄下的所有檔案（含子目錄）都受 secret／私鑰／HOME 路徑字串掃描，沒有排除清單；僅略過 `.DS_Store` 與逃出掃描目錄的 symlink。
-
-**輸出遮罩**：issue detail（key path）另套通用家目錄遮罩（涵蓋來自別台裝置的家目錄）與 secret 遮罩（token 誤當 key 名時以 `***` 輸出）。
-
-## 同步行為細節
-
-### settings.json 同步行為
-
-**top-level 採黑名單制**：預設同步所有 top-level 欄位，僅排除 `DEVICE_SETTINGS_KEYS` 明確黑名單——裝置偏好 `model`／`theme`／`tui`／`autoUpdatesChannel`／`effortLevel`／`modelSettings`、描述本機環境（repo、主機、路徑）的 `autoMode`，與平台綁定的 `hooks`。
-
-- **只列本機實存 key、不預防性列名**：憑證 helper（`apiKeyHelper` 等）若日後出現會照常同步進 repo，交由 `safety:check` 的 hard block 攔下，而非事先寫進黑名單。
-- **敏感命名 pattern 不再自動處理**：key／token／secret／credential 等命名不再讓 sync 剝除或中止；未列黑名單者依一般差異同步，由 `safety:check` 以 warning 供人工審核。
-- **`enabledPlugins` 的本機獨有項目會被點名**（`KEYED_NOTICE_SETTINGS_KEYS`）：top-level 是**整鍵覆蓋、不與 repo 合併**，所以本機單方面新增的項目（如剛用 `/plugin` 啟用的 plugin）會在 `to-local` 時被 repo 舊值蓋掉。`diff` 與 `to-local` 預覽會多印一行鍵級提示，列出「本機有、repo 沒有」的子鍵，提醒要保留須先納入 repo（`to-repo` 或手改 repo）。**只提示、不改寫入語意**；只印子鍵名不印值。增減欄位須改 `KEYED_NOTICE_SETTINGS_KEYS` 常數與本節（drift-guard 測試把關）。
-- **首次出現的 top-level key 會被點名查驗**：`diff`／`to-repo` 發現本機某 key 為 repo 端尚無（首次進入同步範圍）時，額外印出 key 名提示人工確認是否屬裝置偏好、該補進 `DEVICE_SETTINGS_KEYS`。只比 key 集合差集、只印 key 名不印值。首次建 repo 時全數列出屬預期的初始化查驗。
-
-### env 區塊
-
-`settings.json` 的 `env` 全部依一般同步語意同步——不因命名 pattern 被剝除，也不在 to-local 特別保留本機 env key。`diff` 只輸出狀態行、**不印任何設定內容**（env 值不會出現在輸出）；repo 內容是否安全須由 `safety:check` 與人工審核判斷。
-
-### hooks 不跨裝置同步
-
-hook command 多為平台綁定（PowerShell／終端跳脫序列），Windows 與 macOS 無法共用，故 `hooks` 由各裝置自行維護、repo 不攜帶。新裝置需重建 hook 時手動設定。
-
-### 原子寫入與中斷可見度
-
-- 所有檔案寫入（JSON、文字）皆透過底層 `writeFileSafe` 使用 atomic write（先寫同目錄暫存檔再 rename），避免中途斷電／中斷導致檔案損壞。
-- 同步中途因錯誤中斷時，已寫入的變更會逐項列出並警告「已寫入 N 筆變更」，不會無聲消失。操作歷史由 git 承載（to-repo 完成後即顯示 git status）。
-
-## 刻意不同步
-
-- **`~/.codex/config.toml`** — 不進 repo，且**永不被本工具寫入或讀取**。偏好、projects、providers 與所有 MCP section 皆保持本機，也別手動複製進 repo 備份。
-- **MCP Server 定義（兩端）** — 目前**完全不在同步範圍**，待重新設計。請用 `claude mcp add --scope user ...`／`codex mcp add ...` 於各裝置手動維護。舊版曾留下的 `~/.codex/.ai-config-sync-mcp-state.json` 為孤兒檔，可自行 `rm`（本工具不代刪——為了清理而破例寫本機檔會與「不寫入本機」的承諾自相矛盾）。OAuth／ChatGPT 登入狀態同樣不在同步範圍。
-- **`~/.claude.json`** — 含 OAuth token、專案級歷史與 MCP 設定，屬高風險敏感活檔，**永不被本工具寫入或讀取**。
-- **Skills** — 本工具不管 skill：自寫全域 skill 住在獨立的 [lllloo/skills](https://github.com/lllloo/skills)（該 repo 的 `skills/` 下），各裝置自行以 `npx skills add lllloo/skills -g --skill <name>` 安裝、`npx skills update -g` 更新（`npx skills check -g` 可查哪些過期，但未列在 `npx skills --help`）。`sync.js` 永不寫入 `~/.agents/skills/`、`~/.claude/skills/`、`~/.gemini/config/skills/`。本 repo 目前無本地 skill 層；要新增時建 `.agents/skills/<name>/SKILL.md`，並補 `.claude/skills` → `../.agents/skills` symlink（Windows clone 需開啟「開發者模式」才會還原成真 symlink）。
-- **Agents、Commands** — 皆未列同步項目；目錄型同步已整個移除，日後要同步須先重新設計。
-- **`~/.claude/rules/`** — 全域規則一律寫進 `CLAUDE.md`，不再拆檔。
-
-## 專案檔案
-
-各同步內容（`claude/`、`codex/`、`gemini/` 下的檔案）見上方 [同步項目](#同步項目)；此處僅列工具本體。
-
-| 檔案 | 說明 |
+| 路徑 | 說明 |
 |------|------|
-| `sync.js` | 主 CLI 入口，實作同步／diff 核心與 command dispatch（無外部相依） |
-| `safety-check.js` | `safety:check` 唯讀掃描模組，由 `sync.js` 注入共用工具（不獨立執行、不反向 require） |
-| `test/` | `node:test` 測試（單元、沙箱整合、邊界與 drift-guard 回歸鎖） |
-| `package.json` | 套件中繼資料與 `npm test` |
+| `POLICY.md` | 標準的定義：檢查哪些對象、怎樣算「有」、每項的用意 |
+| `instructions/common.md` | 所有工具共用的全域指示，只寫這一份；內容本身就是標準 |
+| `instructions/<工具>.md` | 單一工具專屬的全域指示（目前只有 `claude.md`） |
+| `claude/`（無點） | Claude Code 的 `statusline.sh`：本機檔案內容要相同 |
+| `antigravity/` | Antigravity CLI 的 `statusline.sh`：本機檔案內容要相同 |
+| `check.js` | 機密掃描：`node check.js`，exit 2 表示有不該公開的內容 |
+| `AGENTS.md` | 給 AI 的檢查流程與守則 |
+| `.claude/`（有點） | 本 repo 自身的 Claude Code 設定，與來源無關 |
 
-## Exit Code
+## 涵蓋範圍
 
-| Code | 說明 |
-|------|------|
-| `0` | 成功（diff 模式：無差異） |
-| `1` | diff 模式：有差異；`safety:check`：只有 warning |
-| `2` | 錯誤；`safety:check`：有 hard block |
+| 項目 | Claude Code<br>`~/.claude/` | Codex<br>`~/.codex/`（跟隨 `CODEX_HOME`） | Gemini／Antigravity<br>`~/.gemini/` |
+|------|------|------|------|
+| 全域指示 | `CLAUDE.md` | `AGENTS.md` | `GEMINI.md` |
+| 主設定檔 | —（`settings.json` 各裝置自行設定） | `config.toml`（只看 `POLICY.md` 列的四項，不放進 repo） | — |
+| Statusline | `statusline.sh` | — | `antigravity-cli/statusline.sh` |
+
+全域指示不為每個工具各存一份：一條規則一個 `##` 區塊，本機指示檔 = 標題 + `instructions/common.md` 的區塊 + 該工具專屬檔的區塊；檢查只看每個區塊有沒有原文出現在本機。要支援新工具（如 opencode、pi），照 `POLICY.md` 第 1 節「新增工具」查過官方文件後，在工具表加一列。
+
+**不在範圍**：`~/.claude.json`、`~/.claude/settings.json`、MCP server 定義、Skills（見 [lllloo/skills](https://github.com/lllloo/skills)）、Agents、Commands。細節見 `POLICY.md`。
+
+## 安全
+
+repo 公開，寫進來的一切 push 後即公開可見。commit 前先跑 `node check.js`，擋 token、私鑰、家目錄路徑與禁入檔名；它只認得已知樣式，所以 AI 仍會依 `POLICY.md`「repo 內容的安全底線」讀過新增內容，push 前需你明確同意。別把 token、私鑰、家目錄路徑或 `config.toml` 放進 repo。
+
+## Fork
+
+內容是作者的個人設定。Fork 後把 `instructions/`、`claude/`、`antigravity/` 換成你要每台機器都有的內容，並更新 `POLICY.md` 的說明。

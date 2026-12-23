@@ -1,103 +1,78 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents (Claude Code, Codex) when working with code in this repository.
+This file provides guidance to AI coding agents (Claude Code, Codex, Gemini / Antigravity) when working in this repository.
 
-## 同步核心
+## 核心
 
-**repo 是最終要的版本。** AI 只提「repo 要怎麼改」，使用者確認後改 repo、commit，再由 repo 套回本機。寫入方向只有「確認後改 repo → repo 套回本機」一條；本機未被採納的改動會在套回時被 repo 版覆蓋。
+**repo 寫每台機器都必須有的東西，AI 查本機有沒有、給修改意見。** 本 repo 不做檔案對檔案的複製同步；唯一的程式是 commit 前的機密掃描 `check.js`。
 
-## 專案概述
+- `POLICY.md` — 標準的定義：有哪些對象、各自怎樣才算「有」、每項的用意。
+- `instructions/` — 全域指示的**來源**，內容本身就是標準：`common.md` 所有工具共用，`<工具>.md` 為該工具專屬。組法與工具對應表見 `POLICY.md` 第 1 節。
+- `claude/`（無點）— Claude Code `statusline.sh` 的**來源**：本機檔案內容要相同。
+- `antigravity/` — Antigravity CLI `statusline.sh` 的**來源**：本機檔案內容要相同。
+- `check.js` — 機密掃描，只做這件事。
 
-此 repo 是 AI 工具（Claude Code、Codex、Gemini/Antigravity）的跨裝置設定同步工具，透過公開 Git repo 讓多台裝置的全域設定保持一致。使用者向說明與行為細節見 `README.md`，本檔只記 AI 需要的流程與守則。
+- `.claude/`（有點）— 本 repo 自身的 Claude Code 設定，與來源無關；勿與 `claude/` 混淆。
 
-- **執行環境**：Windows 11（主力）／macOS（次要），跨平台設計；Node.js >= 22，**零外部相依、禁止新增 npm 套件**；無 Python 環境。
-- **兩個原始檔**：`sync.js`（CLI 入口）、`safety-check.js`（安全掃描）。
+檢查不做語意判斷：repo 有、本機沒有就建議改本機；本機多出來的只列出、不給建議。要不要反過來改 repo，由使用者決定。
 
-## 目錄命名（重要）
+## 檢查流程
 
-- **`claude/`／`codex/`／`gemini/`**（無點）— 同步到 `~/.claude/`／`~/.codex/`／`~/.gemini/` 的全域設定，由 `sync.js` 管理。新增同步項目依工具放對應目錄。
-- **`skills/`（勿建立）** — 全域 skill 住在獨立 repo [lllloo/skills](https://github.com/lllloo/skills)，各裝置自行 `npx skills add lllloo/skills -g --skill <name>` 安裝；本 repo 不記安裝清單、不管 skill。`sync.js` 永不寫入 `~/.agents/skills/`、`~/.claude/skills/`、`~/.gemini/config/skills/`（測試有回歸鎖）。
-- **`.claude/`**（有點）— 本 repo 自身的 Claude Code 設定，**不參與同步**；勿與 `claude/` 混淆。
+使用者說「檢查」「同步」「sync」時照下列步驟做——使用者不自己跑指令，一律由 AI 執行。
 
-## 常用指令
+1. **收**：先跑 `git status -sb`。若有未提交變更或尚未 push 的本地 commit（`ahead`），先回報現況；乾淨後跑 `git pull --ff-only`，失敗（分岔）即停下回報，不自行 merge／rebase。
+2. **讀標準**：`POLICY.md` 全文，再讀各來源檔。
+3. **查本機（唯讀）**：對 `POLICY.md` 開頭那張表的每個對象，照該節「有」的定義，確認 repo 的每一項本機有沒有。Codex 先照第 4 節確認生效位置。「不在本專案範圍」的東西不讀、不提報。
+   - **先看工具主目錄**（`~/.claude`、`$CODEX_HOME`／`~/.codex`、`~/.gemini`）：整個目錄不存在時，單獨回報「本機未見該工具目錄」並詢問這台機器是否使用該工具，不直接列為「沒有」或建議建檔。
+   - **精確比對、不靠目視心算**：以唯讀指令／腳本精確比對字串與結構。全域指示切分 `##` 區塊時須跳過 fenced code block（`` ``` ``）內的 `##`，比對前各自 trim 區塊首尾空行，內文則須一字不差。
+   - 結果只有「有／沒有」。文字差一個字、值不同、主目錄存在但檔案不存在，都是沒有。
+   - 檔案不存在或讀取失敗，要與「內容不同」分開回報；比對指令報出全部不存在時，先懷疑指令本身。
+   - **本機多出項必查歷史**：對本機多出來的區塊、陣列元素，一律以 `git log -S'<片段>' --oneline` 查是否曾在 repo 出現過，區分「repo 曾有」與「本機獨有」。
+4. **回報**，分兩份：
+   - **沒有的項目**：列出是哪一項、本機現況（缺少，或現值是什麼）。若某項與本機多出的「repo 曾有」舊項是同一條的前後版本（如 `##` 標題改名、區塊改寫、陣列元素改字），直接配對為**「更新（本機舊值 → repo 新值）」**，建議替換而非只補新項。其餘建議一律是改本機、換成 repo 的內容。
+   - **僅供參考**：未配對進更新的本機多出項，分標**「repo 曾有、後來移除」**與**「本機獨有」**。只列事實、不附建議。
 
-一律以 `node sync.js <指令>` 執行（`package.json` 只登錄 `test`，沒有其他 npm script）。
+   全部都有、也沒有多出來的（未安裝工具除外），一句話回報即可。
+5. **確認**：使用者逐項決定。「沒有的項目」可選改本機（新增／替換），或反過來改 repo（把該項從來源拿掉或改掉）；「僅供參考」的項目使用者點名才**加進 repo** 或**從本機移除**。**確認前不得寫入任何檔案**（本機與 repo 皆然）。
+6. **套用**：
+   - **改本機**：只動確認過的項目。`config.toml` 逐鍵編輯，不整檔覆蓋，本機其他內容原樣保留。全域指示以 `##` 區塊為單位換成來源原文（配對更新者直接替換舊區塊，點名移除者刪該區塊）；整檔重組時照 `POLICY.md` 第 1 節的組法，本機獨有的區塊原樣保留。寫入家目錄若遇沙盒限制（如 Codex `workspace-write`）或工具自我保護提示，直接請使用者放行權限，勿改寫至他處或略過。
+   - **改 repo**：來源與 `POLICY.md` 的說明在同一個 commit 一起改。全域指示的規則預設改 `instructions/common.md`，只有依賴單一工具功能的才進 `instructions/<工具>.md`。放進來源就等於要求每台機器都有，加之前向使用者確認這一點。
+7. **把關、提交與本機閉環**（有改 repo 才需要）：
+   - `node check.js`（exit 2 即停下回報，不得繞過）→ 依 `POLICY.md`「repo 內容的安全底線」讀過 `git diff` 的新增內容 → 給使用者看 `git diff --stat` → commit（沿用專案格式，如 `chore(policy): …`）。
+   - **本機閉環**：無論是從「檢查」反推改 repo，還是使用者**直接要求修改 repo 來源**，改完 repo 後都必須一併檢查**當前這台本機**的所有對應工具（例如改 `common.md` 須查齊本機已安裝的 Claude／Codex／Gemini），若有未同步項，列出並詢問是否立即套用至本機。
+   - **主動詢問 push**：commit 完成後主動問「要現在 push 嗎？」——**repo 公開，push `main` 須使用者明確同意後才執行。**
 
-- 同步：`diff`、`to-repo`、`to-local`、`safety:check`
-- 旗標：`--dry-run`、`--yes`（非互動 to-local 必加）、`--verbose`；**未知旗標拋 `INVALID_ARGS`**，不靜默忽略
-- 測試：`npm test`；單一測試 `node --test --test-name-pattern="<name>" test/<file>.test.js`
+## 新裝置
 
-## 同步流程（repo 為最終版本）
+clone 後說「檢查」即可，流程相同：已安裝工具的主目錄存在而設定檔不存在時，每一項都是「沒有」，建議就是照來源建立（尚未安裝、連主目錄都沒有的工具，待使用者確認這台機器要用才建立）。
 
-核心見檔頭「同步核心」。使用者說「同步」「sync」時照下列步驟做——使用者不自己跑指令，一律由 AI 執行。
-
-1. **收**：`git pull --ff-only`；失敗（分岔）即停下回報，不自行 merge／rebase。
-2. **找差異**：`node sync.js diff`（exit 0 無差異 → 結束）。
-3. **提 repo 變更**：每個差異項以「repo 將如何改」呈現（新增／修改／刪除哪些段落、檔案、settings key）並附建議，以 git 歷史標出來源：
-   - 本機整份等於 repo 歷史舊版（`git hash-object --path=<repo 路徑> <本機檔>` 對照 `git log --follow --format=%H -- <repo 路徑>` 各版）→ 本機落後，repo 不改
-   - 本機才有、repo 歷史從未出現 → 本機新增，建議加進 repo
-   - 本機才有、repo 歷史曾出現 → repo 曾刪除，建議不加回
-   - repo 才有 → 分不出是本機刪除或本機落後，不給建議、列給使用者裁定
-
-   `settings.json` 逐 top-level key 呈現，本機可攜形取自 `require('./sync.js').loadStrippedSettings(<本機路徑>).clean`；`DEVICE_SETTINGS_KEYS` 不比。
-4. **確認**：使用者可逐項改選，說「照建議」即全數採用。**確認前不得寫入任何檔案**。
-5. **改 repo**：照確認結果編輯 repo 內檔案；全數採本機內容時可直接 `node sync.js to-repo`。`settings.json` 維持 repo 既有格式，`DEVICE_SETTINGS_KEYS` 不得寫入。
-6. **把關與提交**：`node sync.js safety:check`（exit 2 即停下回報；exit 1 把 warning 給使用者看過）→ 給使用者看 `git diff --stat` → commit（沿用專案格式，如 `chore(sync): …`）。**repo 公開，push `main` 須使用者明確同意。**
-7. **套回本機**：`node sync.js to-local --yes`，再跑 `node sync.js diff` 確認 exit 0。
-
-## 同步項目
-
-| repo 路徑 | 本機路徑 | 備註 |
-|-----------|----------|------|
-| `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | 全文比對 |
-| `claude/settings.json` | `~/.claude/settings.json` | top-level 黑名單制：排除 `DEVICE_SETTINGS_KEYS`（裝置偏好、`hooks`），其餘整鍵同步、不合併；細節見 README「settings.json 同步行為」 |
-| `claude/statusline.sh` | `~/.claude/statusline.sh` | 全文比對 |
-| `codex/AGENTS.md` | `~/.codex/AGENTS.md` | 全文比對；本機路徑跟隨 `CODEX_HOME`（有設定時為 `$CODEX_HOME/AGENTS.md`，與 Codex 本身一致） |
-| `gemini/GEMINI.md` | `~/.gemini/GEMINI.md` | 全文比對 |
-
-### 刻意不同步（勿加入 `SYNC_MANIFEST`）
-
-- **`~/.codex/config.toml`**、**`~/.claude.json`** — 永不被本工具寫入或讀取（測試以內容 + mtime 雙重斷言把關）。不要新增 `codex/config.toml` 或整檔 manifest 列。
-- **MCP Server 定義（兩端）** — 不同步，待重新設計，各裝置以官方 CLI 手動維護。重新設計時憑證判準必須 fail closed，OAuth／headers／env 值／token 不得進 repo；不要順手刪除舊版孤兒 state 檔。
-
-## 架構不變式
-
-- **反向 require 禁令**：`safety-check.js` 不得 `require('./sync.js')`，共用工具經 `createSafetyChecker(deps)` 注入（注入清單見檔頭；`boundary.test.js` 有回歸鎖）。
-- **函式 ≤ 60 行**，超過須拆分；唯一例外是 DI factory 本體（其內各閉包仍須 ≤ 60 行）。
-- **指令分派**：新增指令須同步改 `COMMANDS`（名稱／說明）、`runCommand` 的 `switch` 與 README（drift-guard 把關）。刻意不走 handler 注入表。
-- **`SYNC_MANIFEST`**：一列 = 一路徑，本機路徑一律為 area `homeBase` + `label`；任一列不得指向 `~/.claude.json`（回歸鎖）。`SyncItem.type` 只有 `file`／`settings`（回歸鎖），由 `diffSyncItem`／`applySyncItem` 以 `switch` 分派。
-- **寫入一律走 `writeFileSafe`**（同目錄暫存檔 + rename 的 atomic write，不做 fsync）；讀取走 `readFileSafe`。`diff` 全程唯讀。
-- **錯誤一律拋 `SyncError`**，經檔尾 `formatError` 統一輸出；禁止裸 `console.error + process.exit`。Exit code：`0` 成功／無差異、`1` 有差異、`2` 錯誤。
-- **路徑顯示走 `toRelativePath`**（REPO_ROOT 與 `$HOME` → `~/`；落在 HOME 外的 `CODEX_HOME` → `$CODEX_HOME`），避免洩漏使用者名稱。
-- **部分失敗可見度**：apply 中途失敗時，先前項目已寫入的變更經 `applySyncItems` 附掛 `applied`、由 `warnPartialApply` 警告。**不要加訊號處理、暫存檔登記表或「寫入中」旗標**：寫入是無 await 的同步碼，訊號 handler 排不進寫入中途，暫存檔也只活在 `writeFileSafe` 一次呼叫內（理由見該函式註解）。
-- **測試不得依賴真實 HOME**；spawn 子行程一律經 `noColorEnv`（會剔除外層 `CODEX_HOME`，只覆寫 HOME 擋不住它）。`SYNC_RUNTIME_FILES`／`SAFETY_RUNTIME_FILES` 須含兩個原始檔。
+- 全域指示照 `POLICY.md` 第 1 節的組法產生。
+- `statusline.sh` 複製來源；提醒使用者 `settings.json` 的 `statusLine`（或 Antigravity 的 statusline 設定）要自己指過去（本專案不寫 `settings.json`）。Claude 版沒有 bash、Antigravity 版沒有 Python 3.10+ 時，先告知使用者，不要自行改寫成別的語言後當作完成。
 
 ## 修改守則
 
-- **README 須同步更新**：新增／移除指令、改變同步項目或行為、新增旗標時必跟。指令清單、旗標表、`--help`、`DEVICE_SETTINGS_KEYS`／`KEYED_NOTICE_SETTINGS_KEYS`、safety 的掃描目錄皆有 drift-guard 測試把關，其餘敘述靠人工。
-- **settings.json 黑名單制**：增減排除欄位只改 `DEVICE_SETTINGS_KEYS` 常數與 README；敏感命名 key 與 `env` 照常同步，由 `safety:check` 審核。
-- **安全審核由 `safety:check` 承擔**（分類與 exit code 見 README「安全檢查」）：commit 前必跑。同步流程遇到新的 env key warning，使用者審核後可提議加進 `SAFETY_REVIEWED_ENV_KEYS`（敏感命名 key 不得列入）。輸出**不得**顯示 secret 原值、env 值或完整 HOME 路徑；`diff` 不印設定內容。
-
-## Skills 管理
-
-- **勿恢復 skill 管理層**：`skills.js`、`skills:*` 指令與 `skills-lock.json` 已移除。安裝指令固定帶 `--skill`，避免把來源 repo 的其他 skill 一併裝成全域。<!-- doc-ref-ok: skills.js — 已刪檔，此處指名為禁止恢復 -->
-- **勿恢復 `claude/skills/`、`commands` 或任何目錄同步層**：`dir` 型的 prune 曾會刪掉 `npx skills` 在 `~/.claude/skills/` 建的探索 symlink。Agents 目前亦無同步項目，真要恢復任何目錄層須先重新設計。
+- **`POLICY.md` 寫定義與用意，不重複來源的內容**：具體文字與數值只存在來源檔。
+- **不分必要／建議**：放進來源就是每台機器都要有；不確定該不該要求的，先不放。
+- **不在範圍清單有變動時**，`POLICY.md` 與 `README.md` 一起更新。
+- **勿加回同步程式或 skill 管理層**：`sync.js`、`safety-check.js`、測試與 `package.json` 已於改採方針制時移除。`check.js` 只做機密掃描，不要往裡面加比對或套用本機設定的功能；要新增其他腳本先與使用者討論。
+- **`check.js` 零相依、只用 Node 內建模組**；改動後用一個含假 token 與假家目錄路徑的暫時檔確認仍會 exit 2，再刪掉該檔。
+- **新增工具**（opencode、pi 等）：照 `POLICY.md` 第 1 節「新增工具」先查官方文件，再於工具表加一列，`README.md` 涵蓋範圍跟著更新；`common.md` 不動。
+- **勿建立 `skills/` 目錄**：全域 skill 住在獨立 repo [lllloo/skills](https://github.com/lllloo/skills)。
 
 ## 規則與把關
 
-被糾正時：先修錯，再把規則加進此表。規則已在表上卻仍犯，代表「人工」把關不夠——同一個變更裡升級成測試或架構。錯誤已不可能發生的規則就刪掉。`npm test` 是唯一的檢查指令（本 repo 無 CI，commit 前本機跑）。
+被糾正時：先修錯，再把規則加進此表。規則已在表上卻仍犯，代表「人工」把關不夠——與使用者討論是否升級成 `check.js` 的檢查。
 
 | 規則 | 把關 |
 |------|------|
-| 匯出必須有外部消費者；測試檔匯入的名稱必須存在且有用到 | `hygiene.test.js`「殘留把關」 |
-| AGENTS.md／README.md 反引號內的識別字與 `.js` 檔名必須存在；刻意指名已刪／外部名稱於同行加 `<!-- doc-ref-ok: 名稱 — 理由 -->` | `hygiene.test.js`「文件殘留」 |
-| 三端全域指示（`claude/CLAUDE.md`、`codex/AGENTS.md`、`gemini/GEMINI.md`）的 `##` 節三檔皆有且全文相同，改一端就三檔同一個 commit 改；工具專屬節於標題行加 `<!-- tool-specific: 理由 -->` | `hygiene.test.js`「三端全域指示」 |
-| 新增／移除指令、旗標、黑名單 key、safety 掃描目錄須同步 README 與 `--help` | `sync.test.js`「README drift-guard」「旗標 drift-guard」 |
-| `safety-check.js` 不得 `require('./sync.js')` | `boundary.test.js`「模組邊界」 |
-| `SyncItem.type` 只有 `file`／`settings`；manifest 不得指向 `~/.claude.json` | `sync.test.js`「SYNC_MANIFEST 回歸鎖」 |
-| 不寫 `~/.claude.json`、`config.toml`、三處 skills 目錄 | `apply-integration.test.js`（內容 + mtime 斷言） |
-| 未知旗標拋 `INVALID_ARGS` | `sync.test.js`「parseArgs」 |
-| 輸出不洩漏 HOME 路徑、secret 原值、env 值 | `boundary.test.js`「safety:check」「formatError」「toSyncFsError」 |
-| 函式 ≤ 60 行（DI factory 本體除外） | 人工（尚無再犯紀錄） |
-| 寫入走 `writeFileSafe`、錯誤拋 `SyncError` 不裸 `process.exit` | 人工 |
-| 同步流程：確認前不寫檔、push `main` 須明確同意、commit 前跑 `safety:check` | 人工（流程判斷） |
+| 確認前不寫檔（本機與 repo） | 人工（流程判斷） |
+| commit 後主動問 push，明確同意才 push `main` | 人工（流程判斷） |
+| 直接改 repo 來源後，一併確認當前本機所有對應工具是否同步套用 | 人工（流程判斷） |
+| repo 不得含 token、私鑰、家目錄路徑、禁入檔名 | `node check.js`（exit 2） |
+| commit 前讀過 `git diff` 新增內容 | 人工（流程判斷） |
+| 內容只在 repo 改，不在本機各自微調 | 人工 |
+| 改本機設定檔逐鍵編輯、不整檔覆蓋 | 人工 |
+| 來源與 `POLICY.md` 說明同一個 commit 改、不互相矛盾 | 人工 |
+| 檢查只回報「有／沒有」（含舊版替換配對）與「僅供參考」（分標曾有／獨有），不對多出項給建議 | 人工 |
+| 全域指示只存 `instructions/` 一份，不為各工具另存成品檔 | 人工 |
+| 不讀寫 `~/.claude.json`、`~/.claude/settings.json`；`config.toml` 內容不進 repo | 人工 |

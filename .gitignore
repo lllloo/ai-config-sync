@@ -1,4 +1,3 @@
-node_modules/
 *.log
 
 # Claude Code 在本 repo 產生的執行期產物。

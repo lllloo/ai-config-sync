@@ -5,14 +5,16 @@ input=$(cat)
 [[ $input =~ \"display_name\":\"([^\"]+)\" ]] && MODEL="${BASH_REMATCH[1]#Claude }" && MODEL="${MODEL% (*}"
 [[ $input =~ \"effort\":\{\"level\":\"([^\"]+)\" ]] && MODEL="$MODEL (${BASH_REMATCH[1]})"
 [[ $input =~ \"current_dir\":\"([^\"]+)\" ]] && DIR="${BASH_REMATCH[1]//\\//}"
-[[ $input =~ \"used_percentage\":([0-9]+)(\.[0-9]+)?,\"remaining_percentage\" ]] && PCT="${BASH_REMATCH[1]}"
+# context 顯示已使用百分比；解析不到時顯示 N/A
+[[ $input =~ \"used_percentage\":([0-9]+)(\.[0-9]+)?,\"remaining_percentage\" ]] && PCT="${BASH_REMATCH[1]}%"
 
-# 用量：5h:23%(2h5m)
+# 已使用額度：5h:23%(2h5m)，超過 100% 一律顯示 100%
 NOW=$(date +%s)
 limit() {  # $1 = JSON key, $2 = 標籤
     [[ $input =~ \"$1\":\{\"used_percentage\":([0-9.]+),\"resets_at\":([0-9]+) ]] || return
     local pct s=$(( BASH_REMATCH[2] - NOW )) cd=""
     printf -v pct '%.0f' "${BASH_REMATCH[1]}"
+    (( pct > 100 )) && pct=100
     if   (( s >= 86400 )); then cd="$((s/86400))d$((s%86400/3600))h"
     elif (( s >= 3600 ));  then cd="$((s/3600))h$((s%3600/60))m"
     elif (( s > 0 ));      then cd="$((s/60))m"
@@ -34,4 +36,4 @@ if STATUS=$(git -C "$DIR" --no-optional-locks status --porcelain=v2 --branch 2>/
     [[ $GIT =~ (↑|↓|\*) ]] || GIT+=" ✓"
 fi
 
-echo "$MODEL 📁 ${DIR##*/}$GIT | ${PCT:-0}% ctx$RATE"
+echo "$MODEL 📁 ${DIR##*/}$GIT | ${PCT:-N/A} ctx$RATE"
