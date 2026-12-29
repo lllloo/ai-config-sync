@@ -2,6 +2,7 @@
 
 每台機器 AI 設定的推薦版本，一列一個項目。檢查時逐列回報本機「有／沒有」，並列出本機多出來的項目（流程見 `AGENTS.md`，各類項目怎樣算「有」見 `POLICY.md`）。
 
+- **只收會改變 AI 行為或能力的設定**：外觀、操作手感與模型選擇不收（判準見 `POLICY.md` 第 5 節）。
 - **推薦，不是必須**：沒有的項目只列出，補不補由使用者決定。
 - **不需要的就刪掉那一列**；想讓每台都看到的就加一列。
 - 哪些東西不進列表，見 `POLICY.md` 第 5 節。
@@ -15,13 +16,8 @@
 | 項目 | 推薦值 |
 |------|--------|
 | `language` | `繁體中文` |
-| `model` | `fable` |
-| `theme` | `dark` |
-| `tui` | `fullscreen` |
 | `autoUpdatesChannel` | `latest` |
 | `remoteControlAtStartup` | `false` |
-| `skipDangerousModePermissionPrompt` | `true` |
-| `skipWorkflowUsageWarning` | `true` |
 | `permissions.defaultMode` | `auto` |
 | `permissions.deny` | 含 `Read(~/.ssh/**)` |
 | `permissions.deny` | 含 `Bash(git push --force*)` |
@@ -29,8 +25,6 @@
 | `attribution` | `commit` 與 `pr` 為空字串、`sessionUrl` 為 `false` |
 | `statusLine` | `type` 為 `command`、`command` 為 `bash ~/.claude/statusline.sh` |
 | `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | `1` |
-| `env.CLAUDE_CODE_DISABLE_MOUSE_CLICKS` | `1` |
-| `env.EDITOR` | `code --wait` |
 
 ### Plugin
 
@@ -74,14 +68,6 @@
 | `orchestration` |
 | `playwright-cli` |
 
-### 快捷鍵
-
-位置：`~/.claude/keybindings.json`
-
-| 項目 | 推薦值 |
-|------|--------|
-| `Chat` 的 `ctrl+alt+g` | `command:orca-agent-view` |
-
 ### 全域指示
 
 位置：`~/.claude/CLAUDE.md`｜來源：`instructions/common.md`、`instructions/claude.md`
@@ -112,12 +98,8 @@
 |------|--------|
 | `personality` | `"pragmatic"` |
 | `web_search` | `"live"` |
-| `model` | `"gpt-6.3-astra"` |
-| `model_reasoning_effort` | `"high"` |
 | `approval_policy` | `"never"` |
 | `default_permissions` | `":danger-full-access"` |
-| `tui.status_line` | 含 `"model-with-reasoning"`、`"project-name"`、`"git-branch"`、`"five-hour-limit"`、`"weekly-limit"`、`"permissions"` |
-| `tui.status_line_use_colors` | `true` |
 | `features.hooks` | `true` |
 | `features.memories` | `true` |
 | `features.goals` | `true` |
@@ -167,7 +149,6 @@
 
 | 項目 | 推薦值 |
 |------|--------|
-| `model` | `Gemini Helium (Medium)` |
 | `statusLine` | `type` 為 `command`、`enabled` 為 `true`、`command` 指向 `~/.gemini/antigravity-cli/statusline.sh` |
 
 ### 全域指示

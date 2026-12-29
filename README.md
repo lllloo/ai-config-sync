@@ -38,11 +38,11 @@ repo：RECOMMENDED.md（推薦列表）、instructions/（全域指示）、clau
 
 ## 涵蓋範圍
 
-三個工具的設定值、plugin、marketplace、skill 名稱、快捷鍵、全域指示與 statusline，完整項目見 `RECOMMENDED.md`。
+只收會改變 AI 行為或能力的設定：三個工具的權限與功能開關、plugin、marketplace、skill 名稱、全域指示，另加自寫的 statusline。完整項目見 `RECOMMENDED.md`。
 
 全域指示不為每個工具各存一份：一條規則一個 `##` 區塊，本機指示檔 = 標題 + `instructions/common.md` 的區塊 + 該工具專屬檔的區塊。
 
-**不進列表**：憑證與帳號（`~/.claude.json` 與各工具憑證檔不讀不寫）、機器狀態（專案記錄、信任路徑、快取）、工具安裝時自行寫入的 hook、會自行變動的設定、帳號雲端同步的 skill／plugin。細節見 `POLICY.md` 第 5 節。
+**不進列表**：外觀與操作手感（主題、快捷鍵等）、模型選擇、憑證與帳號（`~/.claude.json` 與各工具憑證檔不讀不寫）、機器狀態（專案記錄、信任路徑、快取）、工具安裝時自行寫入的 hook、會自行變動的設定、帳號雲端同步的 skill／plugin。細節見 `POLICY.md` 第 5 節。
 
 ## 安全
 
