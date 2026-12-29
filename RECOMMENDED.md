@@ -2,7 +2,7 @@
 
 每台機器 AI 設定的推薦版本，一列一個項目。檢查時逐列回報本機「有／沒有」，並列出本機多出來的項目（流程見 `AGENTS.md`，各類項目怎樣算「有」見 `POLICY.md`）。
 
-- **只收會改變 AI 行為或能力的設定**：外觀、操作手感與模型選擇不收（判準見 `POLICY.md` 第 5 節）。
+- **只收會改變 AI 行為或能力的設定**：外觀、操作手感、模型選擇，以及與工具預設值相同的設定不收（判準見 `POLICY.md` 第 5 節）。
 - **推薦，不是必須**：沒有的項目只列出，補不補由使用者決定。
 - **不需要的就刪掉那一列**；想讓每台都看到的就加一列。
 - 哪些東西不進列表，見 `POLICY.md` 第 5 節。
@@ -16,7 +16,6 @@
 | 項目 | 推薦值 |
 |------|--------|
 | `language` | `繁體中文` |
-| `autoUpdatesChannel` | `latest` |
 | `remoteControlAtStartup` | `false` |
 | `permissions.defaultMode` | `auto` |
 | `permissions.deny` | 含 `Read(~/.ssh/**)` |
@@ -47,7 +46,6 @@
 
 | 項目 | 來源 |
 |------|------|
-| `claude-plugins-official` | 內建 |
 | `openai-codex` | GitHub `openai/codex-plugin-cc` |
 | `notion-plugin-marketplace` | GitHub `makenotion/claude-code-notion-plugin` |
 | `cursor-plugins` | GitHub `cursor/plugins` |
@@ -96,15 +94,11 @@
 
 | 項目 | 推薦值 |
 |------|--------|
-| `personality` | `"pragmatic"` |
 | `web_search` | `"live"` |
 | `approval_policy` | `"never"` |
 | `default_permissions` | `":danger-full-access"` |
 | `features.hooks` | `true` |
 | `features.memories` | `true` |
-| `features.goals` | `true` |
-| `memories.generate_memories` | `true` |
-| `memories.use_memories` | `true` |
 
 ### Plugin
 
