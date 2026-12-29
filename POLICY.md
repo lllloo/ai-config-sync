@@ -96,7 +96,7 @@
 
 - **憑證與帳號**：`~/.claude.json`、`.credentials.json`、`auth.json`、`oauth_creds.json`、`google_accounts.json`、`antigravity-oauth-token`，以及登入方式的設定。**這些檔案不讀不寫。**
 - **機器狀態**：專案記錄、信任路徑與信任工作區、「已看過」之類的旗標、hook 的信任雜湊、快取、歷史、備份檔。
-- **工具安裝時自行寫入的整合**：例如 orca、herdr 掛上的 hook 與 `title` 指令。跟著該工具的安裝走，不逐條列。
+- **工具自行寫入的項目**：例如 orca、herdr 安裝時掛上的 hook 與 `title` 指令，跟著該工具的安裝走，不逐條列；以及 Claude Code 加入 marketplace 時自動寫進 `settings.json` 的 `extraKnownMarketplaces`，內容與列表的 Marketplace 節重複。
 - **會自行變動的設定**：Claude Code 的 `modelSettings`、`autoMode`。
 - **帳號雲端同步的 skill／plugin**（`synced` 目錄的內容）：跟著帳號走。它們在 `settings.json` 的啟用／停用狀態仍屬設定，照常列入。
 - **MCP server**：目前沒有使用者層級的定義。日後若有，只記名稱；OAuth、headers、env 值、token 一律不進 repo。
